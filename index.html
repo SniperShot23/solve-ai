@@ -1,81 +1,147 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Solve AI — Ton assistant étudiant</title>
+  <title>Solve AI — Ton sujet. Sa solution.</title>
+
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
   <style>
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: Arial, sans-serif;
       background: #0c0d13;
       color: white;
-      min-height: 100vh;
+      font-family: Arial, sans-serif;
     }
+
     header {
       padding: 22px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #252735;
+      border-bottom: 1px solid #292a38;
+      font-size: 24px;
+      font-weight: bold;
     }
-    .logo { font-size: 24px; font-weight: 800; }
-    .logo span { color: #a78bfa; }
+
+    header span, h1 span { color: #a78bfa; }
+
     main {
       max-width: 650px;
       margin: 65px auto;
       padding: 20px;
       text-align: center;
     }
-    h1 { font-size: 38px; line-height: 1.15; }
-    h1 span { color: #a78bfa; }
-    .subtitle { color: #a5a6b5; line-height: 1.6; }
+
+    h1 { font-size: 42px; }
+    .subtitle { color: #aaaaba; line-height: 1.6; }
+
     .upload {
       margin-top: 35px;
-      padding: 35px 20px;
-      border: 2px dashed #55506f;
-      border-radius: 18px;
+      padding: 30px 18px;
       background: #171824;
+      border: 1px dashed #71639c;
+      border-radius: 18px;
     }
-    .upload p { color: #b7b7c8; }
-    input { max-width: 100%; margin-top: 15px; }
+
+    input[type=file] {
+      display: block;
+      width: 100%;
+      margin: 25px 0;
+      color: white;
+    }
+
     button {
-      margin-top: 20px;
-      padding: 14px 25px;
-      border: 0;
-      border-radius: 10px;
       background: #8b5cf6;
       color: white;
+      padding: 15px 25px;
+      border: 0;
+      border-radius: 10px;
       font-weight: bold;
       font-size: 16px;
+      cursor: pointer;
     }
-    #status { color: #c4b5fd; }
-    footer { color: #77798a; margin-top: 50px; font-size: 12px; }
+
+    button:disabled {
+      opacity: .5;
+    }
+
+    .turnstile {
+      display: flex;
+      justify-content: center;
+      margin: 20px 0;
+    }
+
+    #status {
+      color: #c4b5fd;
+      margin-top: 20px;
+      line-height: 1.5;
+    }
+
+    #result {
+      display: none;
+      margin-top: 25px;
+      padding: 20px;
+      background: #171824;
+      border: 1px solid #38334f;
+      border-radius: 15px;
+      text-align: left;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      line-height: 1.7;
+    }
+
+    footer {
+      color: #77798a;
+      margin-top: 45px;
+      font-size: 12px;
+    }
   </style>
 </head>
+
 <body>
-  <header>
-    <div class="logo">SOLVE <span>AI.</span></div>
-    <div>✦ Your AI study assistant</div>
-  </header>
+  <header>SOLVE <span>AI.</span></header>
 
   <main>
     <h1>Ton sujet.<br><span>Sa solution.</span></h1>
+
     <p class="subtitle">
       Envoie ton exercice et obtiens une résolution
       détaillée, étape par étape.
     </p>
 
-    <div class="upload">
+    <form id="solveForm" class="upload">
       <h2>📄 Importer ton sujet</h2>
-      <p>Photo ou document PDF</p>
-      <input id="file" type="file"
-        accept="image/*,.pdf" multiple>
-      <br>
-      <button onclick="analyze()">Analyser mon sujet</button>
-      <p id="status"></p>
-    </div>
+      <p class="subtitle">Photo ou document PDF (8 Mo maximum)</p>
+
+      <input
+        id="file"
+        name="file"
+        type="file"
+        accept="image/jpeg,image/png,image/webp,application/pdf"
+        required
+      >
+
+      <div class="turnstile">
+        <div
+          class="cf-turnstile"
+          data-sitekey="0x4AAAAAAG9JU8Xcwy4ZC1JV"
+          data-theme="dark">
+        </div>
+      </div>
+
+      <button id="submitButton" type="submit">
+        Analyser mon sujet
+      </button>
+
+      <p id="status" role="status"></p>
+    </form>
+
+    <section id="result">
+      <h2>Correction de ton sujet</h2>
+      <div id="answer"></div>
+    </section>
 
     <footer>
       SOLVE AI — Apprendre et comprendre autrement.
@@ -83,19 +149,79 @@
   </main>
 
   <script>
-    function analyze() {
-      const files = document.getElementById("file").files;
-      const status = document.getElementById("status");
+    const API_URL =
+      "https://solve-ai-api.ilyes-sekhri23.workers.dev/solve";
 
-      if (!files.length) {
-        status.textContent = "Choisis d'abord un document.";
+    const form = document.getElementById("solveForm");
+    const fileInput = document.getElementById("file");
+    const status = document.getElementById("status");
+    const button = document.getElementById("submitButton");
+    const result = document.getElementById("result");
+    const answer = document.getElementById("answer");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const file = fileInput.files[0];
+
+      if (!file) {
+        status.textContent = "Sélectionne un document.";
         return;
       }
 
-      status.textContent =
-        files.length + " fichier(s) sélectionné(s). " +
-        "Le moteur IA sera connecté prochainement.";
-    }
+      if (file.size > 8 * 1024 * 1024) {
+        status.textContent = "Ton document dépasse 8 Mo.";
+        return;
+      }
+
+      const token = form.querySelector(
+        '[name="cf-turnstile-response"]'
+      )?.value;
+
+      if (!token) {
+        status.textContent =
+          "Valide d'abord la vérification de sécurité.";
+        return;
+      }
+
+      button.disabled = true;
+      status.textContent = "Analyse en cours...";
+      result.style.display = "none";
+
+      try {
+        const data = new FormData();
+        data.append("file", file);
+        data.append("cf-turnstile-response", token);
+
+        const response = await fetch(API_URL, {
+          method: "POST",
+          body: data
+        });
+
+        const output = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            output.message || output.error ||
+            "Une erreur est survenue."
+          );
+        }
+
+        answer.textContent = output.answer;
+        result.style.display = "block";
+        status.textContent = "Analyse terminée !";
+
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+
+        if (window.turnstile) {
+          window.turnstile.reset();
+        }
+      }
+    });
   </script>
 </body>
 </html>
+

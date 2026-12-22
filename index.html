@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solve AI — Ton assistant étudiant</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0c0d13;
+      color: white;
+      min-height: 100vh;
+    }
+    header {
+      padding: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #252735;
+    }
+    .logo { font-size: 24px; font-weight: 800; }
+    .logo span { color: #a78bfa; }
+    main {
+      max-width: 650px;
+      margin: 65px auto;
+      padding: 20px;
+      text-align: center;
+    }
+    h1 { font-size: 38px; line-height: 1.15; }
+    h1 span { color: #a78bfa; }
+    .subtitle { color: #a5a6b5; line-height: 1.6; }
+    .upload {
+      margin-top: 35px;
+      padding: 35px 20px;
+      border: 2px dashed #55506f;
+      border-radius: 18px;
+      background: #171824;
+    }
+    .upload p { color: #b7b7c8; }
+    input { max-width: 100%; margin-top: 15px; }
+    button {
+      margin-top: 20px;
+      padding: 14px 25px;
+      border: 0;
+      border-radius: 10px;
+      background: #8b5cf6;
+      color: white;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    #status { color: #c4b5fd; }
+    footer { color: #77798a; margin-top: 50px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">SOLVE <span>AI.</span></div>
+    <div>✦ Your AI study assistant</div>
+  </header>
+
+  <main>
+    <h1>Ton sujet.<br><span>Sa solution.</span></h1>
+    <p class="subtitle">
+      Envoie ton exercice et obtiens une résolution
+      détaillée, étape par étape.
+    </p>
+
+    <div class="upload">
+      <h2>📄 Importer ton sujet</h2>
+      <p>Photo ou document PDF</p>
+      <input id="file" type="file"
+        accept="image/*,.pdf" multiple>
+      <br>
+      <button onclick="analyze()">Analyser mon sujet</button>
+      <p id="status"></p>
+    </div>
+
+    <footer>
+      SOLVE AI — Apprendre et comprendre autrement.
+    </footer>
+  </main>
+
+  <script>
+    function analyze() {
+      const files = document.getElementById("file").files;
+      const status = document.getElementById("status");
+
+      if (!files.length) {
+        status.textContent = "Choisis d'abord un document.";
+        return;
+      }
+
+      status.textContent =
+        files.length + " fichier(s) sélectionné(s). " +
+        "Le moteur IA sera connecté prochainement.";
+    }
+  </script>
+</body>
+</html>
